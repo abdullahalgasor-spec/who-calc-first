@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>من يحسب أسرع؟</title>
+<style>
+
+body { font-family: Arial; background: #f5f7fa; text-align: center; }
+h1 { background: linear-gradient(90deg, #007bff, #ff4d4d); color: white; padding: 15px; border-radius: 10px; }
+.container { margin: 20px auto; width: 90%; }
+.players { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.player { width: 40%; }
+.player input { text-align: center; font-size: 18px; margin-bottom: 10px; }
+.score { font-size: 22px; padding: 10px; border-radius: 10px; }
+.blue { color: #007bff; }
+.red { color: #ff4d4d; }
+.score.blue { background: #cce5ff; }
+.score.red { background: #ffd6d6; }
+.timer { font-size: 24px; font-weight: bold; }
+.questions { background: white; padding: 20px; border-radius: 15px; }
+input.answer { padding: 10px; font-size: 18px; width: 220px; margin-top: 10px; }
+button { padding: 10px 20px; font-size: 18px; margin-top: 10px; cursor: pointer; }
+.result { font-size: 22px; margin-top: 15px; }
+.turn { font-size: 20px; font-weight: bold; margin-bottom: 15px; }
+</style>
+</head>
+<body>
+
+<h1>من يحسب أسرع؟</h1>
+<h2>مطور اللعبة: عبدالله الجسور</h2>
+
+<div class="container">
+
+<div class="players">
+    <div class="player blue">
+        <input type="text" id="p1name" value="Player 1">
+        <div class="score blue" id="p1score">0</div>
+    </div>
+
+    <div class="timer" id="timer">0</div>
+
+    <div class="player red">
+        <input type="text" id="p2name" value="Player 2">
+        <div class="score red" id="p2score">0</div>
+    </div>
+</div>
+
+<!-- مؤشر الدور -->
+<div id="turn" class="turn">دور اللاعب 1</div>
+
+<div class="questions">
+    <div id="q1"></div>
+    <div id="q2"></div>
+    <div id="q3"></div>
+    <div id="q4"></div>
+    <div id="q5"></div>
+
+    <input type="number" id="answer" class="answer" placeholder="اكتب النتيجة النهائية">
+    <br>
+    <button onclick="submitAnswer()">Enter</button>
+
+    <div class="result" id="result"></div>
+</div>
+
+</div>
+
+<script>
+
+let currentPlayer = 1;
+let scores = [0, 0];
+let startTime;
+let timerInterval;
+let correctAnswer;
+let times = [null, null];
+
+function rand(min, max) {
+    return Math.floor(Math.random() * (max - min + 1)) + min;
+}
+
+function updateTurn() {
+    const turnDiv = document.getElementById("turn");
+    const p1 = document.getElementById("p1name").value || "Player 1";
+    const p2 = document.getElementById("p2name").value || "Player 2";
+
+    if (currentPlayer === 1) {
+        turnDiv.innerText = `دور ${p1}`;
+        turnDiv.style.color = "#007bff";
+    } else {
+        turnDiv.innerText = `دور ${p2}`;
+        turnDiv.style.color = "#ff4d4d";
+    }
+}
+
+function generateGame() {
+    let n1, n2, A, B, C, D, final;
+
+    while (true) {
+        n1 = rand(2, 10);
+        n2 = rand(2, 10);
+        A = n1 * n2;
+        if (A > 100) continue;
+
+        let m2 = rand(2, 5);
+        B = A * m2;
+        if (B > 100) continue;
+
+        let d = rand(2, 5);
+        if (B % d !== 0) continue;
+        C = B / d;
+
+        let add = rand(1, 20);
+        D = C + add;
+        if (D > 100) continue;
+
+        let sub = rand(1, 20);
+        final = D - sub;
+        if (final < 0) continue;
+
+        document.getElementById("q1").innerText = `First: ${n1} × ${n2} = A`;
+        document.getElementById("q2").innerText = `Second: A × ${m2} = B`;
+        document.getElementById("q3").innerText = `Third: B ÷ ${d} = C`;
+        document.getElementById("q4").innerText = `Fourth: C + ${add} = D`;
+        document.getElementById("q5").innerText = `Fifth: D - ${sub} = Final result`;
+
+        correctAnswer = final;
+        break;
+    }
+
+    document.getElementById("answer").value = "";
+    document.getElementById("result").innerText = "";
+
+    updateTurn();
+    startTimer();
+}
+
+function startTimer() {
+    let time = 0;
+    document.getElementById("timer").innerText = time;
+    startTime = Date.now();
+    clearInterval(timerInterval);
+    timerInterval = setInterval(() => {
+        time = Math.floor((Date.now() - startTime) / 1000);
+        document.getElementById("timer").innerText = time;
+    }, 1000);
+}
+
+function submitAnswer() {
+    clearInterval(timerInterval);
+    let userAnswer = parseInt(document.getElementById("answer").value);
+    let timeTaken = Math.floor((Date.now() - startTime) / 1000);
+
+    if (userAnswer === correctAnswer) {
+        document.getElementById("result").innerText = "أحسنت 🥰";
+        times[currentPlayer - 1] = timeTaken;
+    } else {
+        document.getElementById("result").innerText = "حظاً أوفر 🥲";
+        times[currentPlayer - 1] = 999;
+    }
+
+    if (currentPlayer === 1) {
+        currentPlayer = 2;
+        setTimeout(generateGame, 1200);
+    } else {
+        if (times[0] < times[1]) scores[0]++;
+        else if (times[1] < times[0]) scores[1]++;
+
+        document.getElementById("p1score").innerText = scores[0];
+        document.getElementById("p2score").innerText = scores[1];
+
+        times = [null, null];
+        currentPlayer = 1;
+        setTimeout(generateGame, 1200);
+    }
+}
+
+generateGame();
+
+</script>
+
+</body>
+</html>
